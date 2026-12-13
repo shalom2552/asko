@@ -1,0 +1,68 @@
+# asko config. Changes apply after: systemctl --user restart asko
+# Every setting is optional; delete a line to get the default shown here.
+
+[hotkey]
+# "evdev": read the key straight from the keyboard. Any desktop, needs the input group.
+# "none": no built-in key; bind `asko press` / `asko release` in your compositor instead.
+source = "evdev"
+# Key to hold, as an evdev name. Find names with: asko keys
+key = "KEY_INSERT"
+
+[speech_to_text]
+# Whisper model, downloaded on first start.
+# large-v3-turbo: best, wants a GPU. small, base: fine on CPU.
+model = "large-v3-turbo"
+# "auto" uses the GPU when it works, else the CPU. Or "cuda" / "cpu".
+device = "auto"
+# int8 works everywhere. float16 is faster on newer NVIDIA cards (not GTX 10xx).
+compute_type = "int8"
+# Spoken language code like "en" or "de". Empty detects it each time.
+language = ""
+# 1-5. Higher is a bit more accurate and a bit slower.
+beam_size = 5
+# Presses shorter than this many seconds are ignored.
+min_audio = 0.3
+# Seconds to keep recording after release so the last word is not cut off.
+tail = 0.2
+# Recording stops on its own after this many seconds.
+max_hold = 120
+# Microphone name or number. Empty uses the system default.
+input_device = ""
+
+[llm]
+# Claude model. claude-haiku-5-5 answers faster and costs less.
+model = "claude-opus-5-5"
+# low, medium, high. Lower answers sooner. Empty uses the model default.
+effort = "low"
+max_tokens = 16000
+# Follow-up questions within this many minutes keep the conversation.
+memory_minutes = 5
+# Empty uses ANTHROPIC_API_KEY or an `ant auth login` profile.
+api_key = ""
+# system = """..."""   # replaces the built-in instructions
+
+[voice]
+enabled = true
+# Any piper voice name, downloaded on first start, or a path to a .onnx file.
+# Voices: https://huggingface.co/rhasspy/piper-voices
+voice = "en_US-amy-medium"
+speed = 1.0
+volume = 1.0
+
+[window]
+enabled = true
+# top-right, top-left, bottom-right, bottom-left, center
+position = "top-right"
+# Output name like "DP-1". Empty follows the focused monitor.
+monitor = ""
+margin = 24
+width = 480
+max_height = 420
+font = "Sans"
+font_size = 13
+# Seconds after the answer ends before the window closes. 0 keeps it open until you close it.
+hide_after = 20
+
+[feedback]
+beeps = true
+beep_volume = 0.3

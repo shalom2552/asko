@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "asko"
+dynamic = ["version"]
+description = "Hold a key, ask a question out loud, hear and read the answer."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=1.1",
+    "evdev>=1.6",
+    "faster-whisper>=1.1",
+    "numpy",
+    "piper-tts>=1.3",
+    "sounddevice>=0.4.6",
+]
+
+[project.urls]
+Homepage = "https://github.com/shalom2552/asko"
+
+[project.optional-dependencies]
+cuda = ["nvidia-cublas-cu12", "nvidia-cudnn-cu12>=9,<10"]
+
+[project.scripts]
+asko = "asko.__main__:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "asko.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
