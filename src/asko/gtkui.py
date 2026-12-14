@@ -32,6 +32,8 @@ window.asko { background: transparent; }
 .q.first { margin-top: 0; }
 .a { margin-top: 4px; }
 .err { color: #ff6b81; margin-top: 6px; }
+.src { color: #7d838f; font-size: 0.8em; margin-top: 2px; }
+.src link { color: #8ab4ff; }
 .status { color: #7d838f; font-size: 0.8em; margin-left: 8px; }
 .dot { min-width: 8px; min-height: 8px; border-radius: 99px; background: #4a505c; }
 .dot.listening { background: #ff4d6a; }
@@ -115,8 +117,20 @@ class Window:
     def thinking(self):
         self._set_state("thinking", "Thinking")
 
+    def busy(self, label):
+        """Still working on the answer, with a label saying on what."""
+        self._set_state("thinking", label)
+
     def speaking(self):
         self._set_state("speaking", "Speaking")
+
+    def sources(self, links):
+        self._finish_answer()
+        text = " · ".join(f'<a href="{GLib.markup_escape_text(url)}">{GLib.markup_escape_text(site)}</a>'
+                          for site, url in links)
+        label = Gtk.Label(label=f"Sources: {text}", use_markup=True, css_classes=["src"], xalign=0, wrap=True,
+                          wrap_mode=Pango.WrapMode.WORD_CHAR, max_width_chars=1, focusable=False)
+        self._scroll_after(lambda: self.list.append(label))
 
     def asked(self, text):
         self._add("q", text)
@@ -158,6 +172,9 @@ class Window:
         self._cancel_hide()
         self.win.set_visible(False)
 
+    def _close(self):
+        self.actions.get("close", self.hide)()
+
     def _build(self):
         cfg = self.cfg
         self.win = Gtk.Window(css_classes=["asko"], resizable=False)
@@ -193,7 +210,7 @@ class Window:
         self.new_button = self._button("list-add-symbolic", "New chat",
                                        lambda: self.actions.get("reset", lambda: None)())
         for w in (self.dot, self.status, self.stop_button, self.new_button,
-                  self._button("window-close-symbolic", "Close", self.hide)):
+                  self._button("window-close-symbolic", "Close", self._close)):
             bar.append(w)
         panel.append(bar)
 
@@ -202,7 +219,7 @@ class Window:
         motion.connect("leave", lambda *_: self._release())
         self.win.add_controller(motion)
         keys = Gtk.EventControllerKey()
-        keys.connect("key-pressed", lambda _c, key, _code, _mod: key == Gdk.KEY_Escape and (self.hide() or True))
+        keys.connect("key-pressed", lambda _c, key, _code, _mod: key == Gdk.KEY_Escape and (self._close() or True))
         self.win.add_controller(keys)
         self._set_state("done", "")
 

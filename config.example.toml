@@ -37,6 +37,11 @@ effort = "low"
 max_tokens = 16000
 # Follow-up questions within this many minutes keep the conversation.
 memory_minutes = 5
+# Let it search the web and read pages when a question needs current facts. Searches are billed extra.
+web_search = true
+web_fetch = true
+# Most searches, and most page reads, per question.
+max_searches = 3
 # Empty uses ANTHROPIC_API_KEY or an `ant auth login` profile.
 api_key = ""
 # system = """..."""   # replaces the built-in instructions

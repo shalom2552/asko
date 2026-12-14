@@ -8,6 +8,7 @@ Hold a key, ask out loud, let go. The answer is spoken and shown in a small wind
 
 - Speech to text runs locally with faster-whisper (GPU if there is one, CPU otherwise).
 - Answers come from the Claude API, streamed.
+- It searches the web when a question needs current facts.
 - The voice is piper, local. It starts after the first sentence arrives.
 - Follow-ups within a few minutes keep the conversation going.
 - Works on any Linux desktop, Wayland or X11.

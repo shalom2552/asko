@@ -3,6 +3,7 @@ import signal
 import sys
 import threading
 import time
+from urllib.parse import urlsplit
 
 import anthropic
 
@@ -16,6 +17,14 @@ from .ui import NoWindow, Window
 
 def log(message):
     print(message, flush=True)
+
+
+def source_links(urls, limit=4):
+    """One (site, url) per site, in the order cited."""
+    links = {}
+    for url in urls:
+        links.setdefault(urlsplit(url).netloc.removeprefix("www."), url)
+    return list(links.items())[:limit]
 
 
 def input_device(value):
@@ -147,10 +156,19 @@ class App:
         log(f"Q: {question}")
         self.ui.post("asked", question)
 
+        def notify(kind, value):
+            with self.lock:
+                if not self.is_current(gen):
+                    return
+                if kind == "tool":
+                    self.ui.post("busy", "Reading the page" if value == "web_fetch" else "Searching the web")
+                elif kind == "sources":
+                    self.ui.post("sources", source_links(value))
+
         splitter = SentenceSplitter()
         reply = []
         try:
-            for piece in self.assistant.ask(question, lambda: not self.is_current(gen)):
+            for piece in self.assistant.ask(question, lambda: not self.is_current(gen), notify):
                 with self.lock:
                     if not self.is_current(gen):
                         break
@@ -216,7 +234,7 @@ def run():
 
     app = App(cfg, ui)
     if not isinstance(ui, NoWindow):
-        ui.actions = {"stop": app.silence, "reset": app.reset}
+        ui.actions = {"stop": app.silence, "reset": app.reset, "close": app.stop}
         if app.voice:
             ui.actions["replay"] = app.replay
     handlers = {"press": app.press, "release": app.release, "toggle": app.toggle, "stop": app.stop,

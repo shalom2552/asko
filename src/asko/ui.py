@@ -2,6 +2,7 @@ import os
 import queue
 import threading
 import traceback
+import webbrowser
 
 from . import desktop, icons
 from .monitors import monitor_area
@@ -40,6 +41,7 @@ class Window:
         self.panel = None
         self.area = None
         self.history = []
+        self.links = 0
         self.state = ("done", "")
         self.hovering = False
         os.environ.setdefault("XCURSOR_SIZE", "24")
@@ -87,8 +89,16 @@ class Window:
     def thinking(self):
         self._set_state("thinking", "Thinking")
 
+    def busy(self, label):
+        """Still working on the answer, with a label saying on what."""
+        self._set_state("thinking", label)
+
     def speaking(self):
         self._set_state("speaking", "Speaking")
+
+    def sources(self, links):
+        self._finish_answer()
+        self._add({"tag": "src", "links": links})
 
     def asked(self, text):
         self._add({"tag": "q", "text": text})
@@ -141,6 +151,9 @@ class Window:
             self.panel.destroy()
             self.panel = None
 
+    def _close(self):
+        self.actions.get("close", self.hide)()
+
     def _show(self):
         self._cancel_hide()
         if self.panel:
@@ -163,7 +176,7 @@ class Window:
         self.dot.pack(side="left")
         self.status = tk.Label(bar, bg=BG, fg=DIM, font=self.small, anchor="w")
         self.status.pack(side="left", padx=(6, 0))
-        self._button(bar, "close", "Close", self.hide).pack(side="right")
+        self._button(bar, "close", "Close", self._close).pack(side="right")
         self.stop_button = self._button(bar, "stop", "Stop", lambda: self.actions.get("stop", lambda: None)(), fg=ERROR)
         self.new_button = self._button(bar, "new", "New chat", lambda: self.actions.get("reset", lambda: None)())
 
@@ -175,6 +188,10 @@ class Window:
         self.text.tag_configure("first", spacing1=0)
         self.text.tag_configure("a", spacing3=2)
         self.text.tag_configure("err", foreground=ERROR, spacing1=6)
+        self.text.tag_configure("src", foreground=DIM, font=self.small)
+        self.text.tag_configure("link", foreground=ACCENT)
+        self.text.tag_bind("link", "<Enter>", lambda _e: self.text.configure(cursor="hand2"))
+        self.text.tag_bind("link", "<Leave>", lambda _e: self.text.configure(cursor="xterm"))
         self.text.tag_raise("first")
         self.text.configure(state="disabled")
         for entry in self.history:
@@ -254,6 +271,17 @@ class Window:
                 self._actions(last)
 
     def _render(self, entry, fit=True):
+        if entry["tag"] == "src":
+            self._insert("\nSources: ", "src", fit=False)
+            for n, (site, url) in enumerate(entry["links"]):
+                self.links += 1
+                tag = f"link{self.links}"
+                self.text.tag_bind(tag, "<Button-1>", lambda _e, url=url: webbrowser.open(url))
+                self._insert(" · " if n else "", "src", fit=False)
+                self._insert(site, ("src", "link", tag), fit=False)
+            if fit:
+                self._fit(self._at_bottom())
+            return
         empty = self.text.compare("end-1c", "==", "1.0")
         tags = (entry["tag"], "first") if empty else (entry["tag"],)
         self._insert(("" if empty else "\n") + entry["text"], tags, fit=fit)
